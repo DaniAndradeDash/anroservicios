@@ -1,0 +1,82 @@
+# =============================================================================
+# AnroServicios — Sitio estático (Next.js export) para Hostinger / cPanel
+# Servidor: Apache o LiteSpeed. Sube este archivo junto con el contenido de out/.
+# =============================================================================
+
+Options -Indexes +FollowSymLinks
+DirectoryIndex index.html
+
+# Codificación y tipos MIME que algunos servidores no traen por defecto.
+AddDefaultCharset UTF-8
+AddType image/webp .webp
+AddType font/woff2 .woff2
+AddType application/manifest+json .webmanifest
+
+# -----------------------------------------------------------------------------
+# HTTPS y dominio canónico (sin www)
+# Solo se aplica al dominio de producción: no interfiere con staging ni con la
+# URL temporal de Hostinger. Si cambias de dominio, actualiza estas reglas.
+# -----------------------------------------------------------------------------
+<IfModule mod_rewrite.c>
+  RewriteEngine On
+  RewriteBase /
+
+  # http://anroservicios.com -> https://anroservicios.com
+  RewriteCond %{HTTP_HOST} ^anroservicios\.com$ [NC]
+  RewriteCond %{HTTPS} !=on
+  RewriteRule ^ https://anroservicios.com%{REQUEST_URI} [L,R=301]
+
+  # https://www.anroservicios.com -> https://anroservicios.com
+  RewriteCond %{HTTP_HOST} ^www\.anroservicios\.com$ [NC]
+  RewriteRule ^ https://anroservicios.com%{REQUEST_URI} [L,R=301]
+</IfModule>
+
+# -----------------------------------------------------------------------------
+# Página 404 personalizada (exportada por Next.js)
+# -----------------------------------------------------------------------------
+ErrorDocument 404 /404.html
+
+# -----------------------------------------------------------------------------
+# Compresión
+# -----------------------------------------------------------------------------
+<IfModule mod_brotli.c>
+  AddOutputFilterByType BROTLI_COMPRESS text/html text/plain text/css text/xml application/javascript application/json application/xml image/svg+xml
+</IfModule>
+
+<IfModule mod_deflate.c>
+  AddOutputFilterByType DEFLATE text/html text/plain text/css text/xml application/javascript application/json application/xml image/svg+xml
+</IfModule>
+
+# -----------------------------------------------------------------------------
+# Caché
+# Los archivos de /_next/static llevan hash en el nombre: se pueden cachear 1 año.
+# El HTML siempre se revalida para publicar cambios de inmediato.
+# -----------------------------------------------------------------------------
+<IfModule mod_expires.c>
+  ExpiresActive On
+  ExpiresByType text/html "access plus 0 seconds"
+  ExpiresByType text/css "access plus 1 year"
+  ExpiresByType application/javascript "access plus 1 year"
+  ExpiresByType text/javascript "access plus 1 year"
+  ExpiresByType image/webp "access plus 6 months"
+  ExpiresByType image/jpeg "access plus 6 months"
+  ExpiresByType image/png "access plus 6 months"
+  ExpiresByType image/svg+xml "access plus 6 months"
+  ExpiresByType font/woff2 "access plus 1 year"
+  ExpiresByType application/manifest+json "access plus 1 week"
+</IfModule>
+
+<IfModule mod_headers.c>
+  <FilesMatch "\.html$">
+    Header set Cache-Control "public, max-age=0, must-revalidate"
+  </FilesMatch>
+
+  # Cabeceras de seguridad
+  Header always set X-Content-Type-Options "nosniff"
+  Header always set X-Frame-Options "SAMEORIGIN"
+  Header always set Referrer-Policy "strict-origin-when-cross-origin"
+  Header always set Permissions-Policy "camera=(), microphone=(), geolocation=(), payment=()"
+  Header always set Strict-Transport-Security "max-age=31536000" env=HTTPS
+  Header always set Content-Security-Policy "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self'; frame-ancestors 'self'; base-uri 'self'; form-action 'self'; upgrade-insecure-requests"
+  Header unset X-Powered-By
+</IfModule>
